@@ -7,6 +7,7 @@ import EnrollButton from "@/app/courses/enroll-button";
 import CourseDiscussion from "@/app/courses/course-discussion";
 import { getPalette } from "@/lib/palettes";
 import { getFont } from "@/lib/fonts";
+import { areaCss, normalizeAppearance, resolveArea, resolveText, textCss, type Appearance } from "@/lib/appearance";
 import { sessionPicture } from "@/lib/thumb";
 import AddToHome from "@/app/add-to-home";
 import WebAppOpenNote from "@/app/webapp-open-note";
@@ -90,6 +91,7 @@ function WebAppPlayer() {
   const [isPublished, setIsPublished] = useState(false);
   const [paletteId, setPaletteId] = useState("night");
   const [fontId, setFontId] = useState("clean");
+  const [appearance, setAppearance] = useState<Appearance | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [currentId, setCurrentId] = useState("");
@@ -102,6 +104,10 @@ function WebAppPlayer() {
 
   const theme = getPalette(paletteId);
   const font = getFont(fontId);
+  const look = appearance;
+  const pageStyle = look
+    ? { ...areaCss(resolveArea(look, "course")), color: resolveText(look, "course", "paragraph").color }
+    : { background: theme.bg, color: theme.text, fontFamily: font.family };
 
   async function markProgress(sessionId: string, isComplete: boolean) {
     if (!userId || !sessionId) return;
@@ -170,6 +176,15 @@ function WebAppPlayer() {
       setIsPublished(Boolean(course.is_published));
       setPaletteId(course.palette || "night");
       setFontId(course.font || "clean");
+
+      const { data: lookRow, error: lookError } = await supabase
+        .from("courses")
+        .select("appearance")
+        .eq("id", courseId)
+        .maybeSingle();
+      if (!lookError && lookRow?.appearance) {
+        setAppearance(normalizeAppearance(lookRow.appearance, course.palette, course.font));
+      }
 
       if (!course.is_published && !owner) {
         setMissing(true);
@@ -261,7 +276,7 @@ function WebAppPlayer() {
 
   if (loading) {
     return (
-      <main className="min-h-screen px-6 py-10" style={{ background: theme.bg, color: theme.text, fontFamily: font.family }}>
+      <main className="min-h-screen px-6 py-10" style={pageStyle}>
         Loading...
       </main>
     );
@@ -269,7 +284,7 @@ function WebAppPlayer() {
 
   if (missing) {
     return (
-      <main className="min-h-screen px-6 py-10" style={{ background: theme.bg, color: theme.text, fontFamily: font.family }}>
+      <main className="min-h-screen px-6 py-10" style={pageStyle}>
         <div className="mx-auto max-w-xl">
           <p className="text-sm" style={{ color: theme.accent }}>TruKnowledge</p>
           <h1 className="mt-2 text-3xl font-semibold">This Web App is not available</h1>
@@ -286,7 +301,7 @@ function WebAppPlayer() {
 
   if (!canPlay) {
     return (
-      <main className="min-h-screen px-6 py-10" style={{ background: theme.bg, color: theme.text, fontFamily: font.family }}>
+      <main className="min-h-screen px-6 py-10" style={pageStyle}>
         <div className="mx-auto max-w-3xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <a href={backHref} className="text-sm" style={{ color: theme.muted }}>
@@ -321,11 +336,11 @@ function WebAppPlayer() {
                   Unpublished — only you can see this
                 </p>
               )}
-              <h1 className="text-4xl font-semibold">{title}</h1>
+              <h1 style={look ? textCss(resolveText(look, "header", "title")) : undefined}>{title}</h1>
             </div>
           </div>
 
-          <p className="mt-4" style={{ color: theme.muted }}>
+          <p className="mt-4" style={look ? textCss(resolveText(look, "header", "paragraph")) : { color: theme.muted }}>
             {description || "No description yet."}
           </p>
           <p className="mt-3 text-lg" style={{ color: theme.accent }}>
@@ -420,7 +435,7 @@ function WebAppPlayer() {
   }
 
   return (
-    <main className="min-h-screen px-6 py-10" style={{ background: theme.bg, color: theme.text, fontFamily: font.family }}>
+    <main className="min-h-screen px-6 py-10" style={pageStyle}>
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <a href={backHref} className="text-sm" style={{ color: theme.muted }}>
@@ -459,7 +474,7 @@ function WebAppPlayer() {
           )}
           <div>
             <p className="text-sm" style={{ color: theme.accent }}>Now playing</p>
-            <h1 className="text-3xl font-semibold">{title}</h1>
+            <h1 style={look ? textCss(resolveText(look, "header", "title")) : undefined}>{title}</h1>
           </div>
         </div>
         <div className="mt-2 flex items-center gap-3">
@@ -471,14 +486,14 @@ function WebAppPlayer() {
               style={{ border: `1px solid ${theme.border}` }}
             />
           )}
-          <p style={{ color: theme.muted }}>
+          <p style={look ? textCss(resolveText(look, "video", "subtitle")) : { color: theme.muted }}>
             {current ? current.title : "No sessions yet"}
           </p>
         </div>
 
         <div
           className="mt-6 aspect-video w-full overflow-hidden rounded-2xl border"
-          style={{ borderColor: theme.border, background: theme.panel }}
+          style={look ? areaCss(resolveArea(look, "video")) : { borderColor: theme.border, background: theme.panel }}
         >
           {!url && (
             <div className="flex h-full items-center justify-center">
@@ -506,10 +521,10 @@ function WebAppPlayer() {
         {current?.body && (
           <section
             className="mt-6 rounded-2xl border p-5"
-            style={{ borderColor: theme.border, background: theme.panel }}
+            style={look ? areaCss(resolveArea(look, "notes")) : { borderColor: theme.border, background: theme.panel }}
           >
             <h2 className="text-sm font-medium">Session notes</h2>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6" style={{ color: theme.muted }}>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6" style={look ? textCss(resolveText(look, "notes", "paragraph")) : { color: theme.muted }}>
               {current.body}
             </p>
           </section>
@@ -540,11 +555,11 @@ function WebAppPlayer() {
             value={currentId}
             onChange={(e) => setCurrentId(e.target.value)}
             className="w-full rounded-lg border px-3 py-3"
-            style={{
-              borderColor: theme.border,
-              background: theme.panel,
-              color: theme.text,
-            }}
+            style={
+              look
+                ? { ...areaCss(resolveArea(look, "sessions")), ...textCss(resolveText(look, "sessions", "tab")) }
+                : { borderColor: theme.border, background: theme.panel, color: theme.text }
+            }
           >
             {sessions.map((session) => (
               <option key={session.id} value={session.id}>
@@ -558,9 +573,9 @@ function WebAppPlayer() {
         <section className="mt-8 grid gap-4 md:grid-cols-2">
           <div
             className="rounded-xl border p-4"
-            style={{ borderColor: theme.border, background: theme.panel }}
+            style={look ? areaCss(resolveArea(look, "tabs")) : { borderColor: theme.border, background: theme.panel }}
           >
-            <h2 className="mb-3 font-medium">Session materials</h2>
+            <h2 className="mb-3" style={look ? textCss(resolveText(look, "tabs", "tab")) : undefined}>Session materials</h2>
             {!sessionMaterials.length && (
               <p className="text-sm" style={{ color: theme.muted }}>
                 No materials for this session.
@@ -588,9 +603,9 @@ function WebAppPlayer() {
           </div>
           <div
             className="rounded-xl border p-4"
-            style={{ borderColor: theme.border, background: theme.panel }}
+            style={look ? areaCss(resolveArea(look, "materials")) : { borderColor: theme.border, background: theme.panel }}
           >
-            <h2 className="mb-3 font-medium">Extra / Advanced materials</h2>
+            <h2 className="mb-3" style={look ? textCss(resolveText(look, "materials", "tab")) : undefined}>Extra / Advanced materials</h2>
             {!advancedMaterials.length && (
               <p className="text-sm" style={{ color: theme.muted }}>None yet.</p>
             )}
