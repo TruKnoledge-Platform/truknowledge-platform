@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import DeleteCourseButton from "../delete-course-button";
 import ListingCheckboxes from "./listing-checkboxes";
+import PublishLights from "../publish-lights";
 import WebAppQr from "./web-app-qr";
 import { palettes, type PaletteId } from "@/lib/palettes";
 import { fonts, type FontId } from "@/lib/fonts";
@@ -532,20 +533,14 @@ export default function EditCoursePage() {
               />
             )}
             <div className="min-w-0">
-              <h1 className="flex items-center gap-3 text-3xl font-semibold">
-                Manage course
-                <span
-                  className={`inline-block h-3.5 w-3.5 rounded-full ${
-                    isPublished
-                      ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.95)]"
-                      : "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.95)]"
-                  }`}
-                  title={isPublished ? "Published" : "Not published"}
-                  aria-label={isPublished ? "Published" : "Not published"}
+              <h1 className="text-3xl font-semibold">Manage course</h1>
+              <p className="mt-1 flex items-center gap-2 text-sm text-slate-400">
+                <span className="truncate">{title || "Untitled"}</span>
+                <PublishLights
+                  courseId={id}
+                  published={isPublished}
+                  onChange={setIsPublished}
                 />
-              </h1>
-              <p className="mt-1 text-sm text-slate-400">
-                {title || "Untitled"} · {isPublished ? "Published" : "Draft"}
               </p>
             </div>
             <WebAppQr url={shareUrl} />
