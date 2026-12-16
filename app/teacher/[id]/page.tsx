@@ -756,7 +756,13 @@ export default function EditCoursePage() {
             <label className="mb-2 block text-sm text-slate-300">Template</label>
             <select
               value={template}
-              onChange={(e) => setTemplate(e.target.value)}
+              onChange={(e) => {
+                if (e.target.value === "personalize") {
+                  window.location.href = `/teacher/${id}/personalize`;
+                  return;
+                }
+                setTemplate(e.target.value);
+              }}
               className="w-full rounded-lg border border-slate-700 bg-[#111827] px-3 py-2"
             >
               {templates.map((item) => (
@@ -764,6 +770,7 @@ export default function EditCoursePage() {
                   {item.name}
                 </option>
               ))}
+              <option value="personalize">Personalize</option>
             </select>
           </div>
 
