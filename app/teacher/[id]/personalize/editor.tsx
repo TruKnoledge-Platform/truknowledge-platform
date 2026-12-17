@@ -43,7 +43,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
   const [thumbnail, setThumbnail] = useState("");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [look, setLook] = useState<Appearance>(defaultAppearance());
-  const [open, setOpen] = useState("course");
+  const [open, setOpen] = useState("page");
   const [focus, setFocus] = useState<{ section: string; role?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -90,6 +90,11 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
   }, [courseId]);
 
   function pick(section: string, role?: string) {
+    if (section === "course" && !role) {
+      setOpen("page");
+      setFocus({ section: "course" });
+      return;
+    }
     setOpen(section);
     setFocus({ section, role });
     if (section === "course") return;
@@ -113,8 +118,8 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
 
   useEffect(() => {
     if (!focus) return;
-    const block = document.getElementById(`look-${focus.section}`);
-    block?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const id = focus.section === "course" && !focus.role ? "look-page" : `look-${focus.section}`;
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [focus]);
 
   function setCourseText(role: TextRole, next: TextStyle) {
@@ -197,6 +202,27 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
 
           <div className="mt-6 space-y-3">
             <Block
+              id="page"
+              title="Behind Video, Notes, and Sessions"
+              open={open === "page"}
+              onToggle={() => setOpen(open === "page" ? "" : "page")}
+            >
+              <p className="text-sm text-slate-400">
+                This is the page color those areas sit on. It also shows inside them until you turn off Use the course default and set a different fill.
+              </p>
+              <AreaFields
+                value={look.course.area}
+                uploading={uploading === "course"}
+                onChange={setCourseArea}
+                onImage={async (file) => {
+                  const url = await uploadImage(file, "course");
+                  if (url) setCourseArea({ ...look.course.area, image: url });
+                }}
+                onClearImage={() => setCourseArea({ ...look.course.area, image: "" })}
+              />
+            </Block>
+
+            <Block
               id="course"
               title="Course default"
               open={open === "course"}
@@ -212,18 +238,6 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
                   onChange={(next) => setCourseText(role.id, next)}
                 />
               ))}
-              <div id="look-course-area">
-              <AreaFields
-                value={look.course.area}
-                uploading={uploading === "course"}
-                onChange={setCourseArea}
-                onImage={async (file) => {
-                  const url = await uploadImage(file, "course");
-                  if (url) setCourseArea({ ...look.course.area, image: url });
-                }}
-                onClearImage={() => setCourseArea({ ...look.course.area, image: "" })}
-              />
-              </div>
             </Block>
 
             {lookSections.map((section) => {
@@ -300,7 +314,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
 
         <section className="lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)] lg:self-start lg:overflow-y-auto">
           <p className="mb-4 text-xl font-medium leading-snug text-orange-500">
-            Click a part of the course to open its text area on the left.
+            Click the space around Video, Notes, and Sessions to open its background on the left.
           </p>
           <CoursePreview
             title={title}
