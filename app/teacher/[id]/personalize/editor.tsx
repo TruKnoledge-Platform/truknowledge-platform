@@ -342,7 +342,7 @@ function Block({
         className="flex w-full items-center justify-between px-4 py-3 text-left font-medium"
       >
         {title}
-        <span className="text-slate-500">{open ? "\u2013" : "+"}</span>
+        <span className="text-slate-500">{open ? "-" : "+"}</span>
       </button>
       {open && <div className="space-y-4 border-t border-slate-800 px-4 py-4">{children}</div>}
     </div>
@@ -481,10 +481,12 @@ function AreaFields({
           }
           className="w-full rounded-lg border border-slate-700 bg-[#0B1220] px-2 py-2 text-sm"
         >
+          <option value="none">No color</option>
           <option value="solid">One color</option>
           <option value="fade">Fade two colors</option>
         </select>
       </Field>
+      {value.bgMode !== "none" && (
       <div className="grid grid-cols-2 gap-2">
         <Field label={value.bgMode === "fade" ? "First color" : "Color"}>
           <input
@@ -505,6 +507,7 @@ function AreaFields({
           </Field>
         )}
       </div>
+      )}
       {value.bgMode === "fade" && (
         <Field label="Fade from">
           <select
@@ -521,7 +524,7 @@ function AreaFields({
           </select>
         </Field>
       )}
-      <Field label="Background image">
+      <Field label="Change background image">
         <input
           type="file"
           accept="image/*"
