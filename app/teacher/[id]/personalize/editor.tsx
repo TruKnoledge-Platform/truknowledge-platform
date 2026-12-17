@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { fonts } from "@/lib/fonts";
 import {
@@ -212,27 +212,6 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
 
           <div className="mt-6 space-y-3">
             <Block
-              id="page"
-              title="Behind Video, Notes, and Sessions"
-              open={open === "page"}
-              onToggle={() => setOpen(open === "page" ? "" : "page")}
-            >
-              <p className="text-sm text-slate-400">
-                This is the page color those areas sit on. It also shows inside them until you turn off Use the course default and set a different fill.
-              </p>
-              <AreaFields
-                value={look.course.area}
-                uploading={uploading === "course"}
-                onChange={setCourseArea}
-                onImage={async (file) => {
-                  const url = await uploadImage(file, "course");
-                  if (url) setCourseArea({ ...look.course.area, image: url });
-                }}
-                onClearImage={() => setCourseArea({ ...look.course.area, image: "" })}
-              />
-            </Block>
-
-            <Block
               id="course"
               title="Course default"
               open={open === "course"}
@@ -253,8 +232,8 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
             {lookSections.map((section) => {
               const item = look.sections[section.id];
               return (
+                <Fragment key={section.id}>
                 <Block
-                  key={section.id}
                   id={section.id}
                   title={section.name}
                   open={open === section.id}
@@ -317,6 +296,29 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
                     </>
                   )}
                 </Block>
+                {section.id === "header" && (
+                  <Block
+                    id="page"
+                    title="Behind Video, Notes, and Sessions"
+                    open={open === "page"}
+                    onToggle={() => setOpen(open === "page" ? "" : "page")}
+                  >
+                    <p className="text-sm text-slate-400">
+                      This is the page color those areas sit on. It also shows inside them until you turn off Use the course default and set a different fill.
+                    </p>
+                    <AreaFields
+                      value={look.course.area}
+                      uploading={uploading === "course"}
+                      onChange={setCourseArea}
+                      onImage={async (file) => {
+                        const url = await uploadImage(file, "course");
+                        if (url) setCourseArea({ ...look.course.area, image: url });
+                      }}
+                      onClearImage={() => setCourseArea({ ...look.course.area, image: "" })}
+                    />
+                  </Block>
+                )}
+                </Fragment>
               );
             })}
           </div>
@@ -362,8 +364,8 @@ function HowTo({ onClose }: { onClose: () => void }) {
         <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-300">
           <li>Click a part of the course on the right. Its controls open on the left.</li>
           <li>
-            <span className="text-white">Behind Video, Notes, and Sessions</span> is the page color
-            those boxes sit on. Set Fill, then the color and Transparency.
+            <span className="text-white">Behind Video, Notes, and Sessions</span> is under Header.
+            That is the page color those boxes sit on. Set Fill, then the color and Transparency.
           </li>
           <li>
             <span className="text-white">Course default</span> sets the text used everywhere until
