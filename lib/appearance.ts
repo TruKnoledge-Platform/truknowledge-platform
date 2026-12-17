@@ -42,6 +42,7 @@ export type AreaStyle = {
   fadeColor: string;
   fadeFrom: FadeFrom;
   image: string;
+  bgOpacity: number;
 };
 
 export type SectionLook = {
@@ -76,6 +77,7 @@ function areaStyle(bg: string, panel: string, border: string): AreaStyle {
     fadeColor: panel,
     fadeFrom: "top",
     image: "",
+    bgOpacity: 100,
   };
 }
 
@@ -172,6 +174,9 @@ export function textCss(style: TextStyle): CSSProperties {
 }
 
 export function areaCss(area: AreaStyle): CSSProperties {
+  const opacity = area.bgOpacity ?? 100;
+  const first = withAlpha(area.bgColor, opacity);
+  const second = withAlpha(area.fadeColor, opacity);
   const direction = {
     top: "to bottom",
     bottom: "to top",
@@ -179,13 +184,11 @@ export function areaCss(area: AreaStyle): CSSProperties {
     right: "to left",
   }[area.fadeFrom];
   const paint =
-    area.bgMode === "fade"
-      ? `linear-gradient(${direction}, ${area.bgColor}, ${area.fadeColor})`
-      : "";
+    area.bgMode === "fade" ? `linear-gradient(${direction}, ${first}, ${second})` : "";
   const image = area.image ? `url("${area.image}")` : "";
   const backgroundImage = [paint, image].filter(Boolean).join(", ") || undefined;
   return {
-    backgroundColor: area.bgMode === "none" ? "transparent" : area.bgColor,
+    backgroundColor: area.bgMode === "none" ? "transparent" : first,
     backgroundImage,
     backgroundSize: area.image ? "cover" : undefined,
     backgroundPosition: "center",
@@ -194,4 +197,12 @@ export function areaCss(area: AreaStyle): CSSProperties {
         ? "none"
         : `${area.borderSize}px ${area.borderType} ${area.borderColor}`,
   };
+}
+
+function withAlpha(color: string, opacity: number) {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#000000";
+  const alpha = Math.round((Math.min(100, Math.max(0, opacity)) / 100) * 255)
+    .toString(16)
+    .padStart(2, "0");
+  return `${hex}${alpha}`;
 }
