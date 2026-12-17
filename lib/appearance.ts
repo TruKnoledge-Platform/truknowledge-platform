@@ -29,6 +29,8 @@ export type TextStyle = {
   size: number;
   type: TextType;
   color: string;
+  bgMode: "none" | "solid";
+  bgColor: string;
 };
 
 export type AreaStyle = {
@@ -61,7 +63,7 @@ const sizes = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40];
 export const textSizes = sizes;
 
 function textStyle(size: number, color: string, font = "clean"): TextStyle {
-  return { font, size, type: "normal", color };
+  return { font, size, type: "normal", color, bgMode: "none", bgColor: "#E8A24A" };
 }
 
 function areaStyle(bg: string, panel: string, border: string): AreaStyle {
@@ -156,12 +158,16 @@ export function resolveArea(look: Appearance, section: "course" | SectionId): Ar
 }
 
 export function textCss(style: TextStyle): CSSProperties {
+  const showBackground = style.bgMode === "solid";
   return {
     fontFamily: getFont(style.font).family,
     fontSize: style.size,
     fontWeight: style.type === "bold" ? 700 : 400,
     fontStyle: style.type === "italic" ? "italic" : "normal",
     color: style.color,
+    backgroundColor: showBackground ? style.bgColor : "transparent",
+    padding: showBackground ? "0.12em 0.4em" : undefined,
+    borderRadius: showBackground ? 6 : undefined,
   };
 }
 
