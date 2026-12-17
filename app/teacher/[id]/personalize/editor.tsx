@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { fonts } from "@/lib/fonts";
 import {
@@ -44,6 +44,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [look, setLook] = useState<Appearance>(defaultAppearance());
   const [open, setOpen] = useState("course");
+  const [focus, setFocus] = useState<{ section: string; role?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState("");
@@ -87,6 +88,37 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
     }
     load();
   }, [courseId]);
+
+  function pick(section: string, role?: string) {
+    setOpen(section);
+    setFocus({ section, role });
+    if (section === "course") return;
+    setLook((current) => {
+      const id = section as SectionId;
+      const item = current.sections[id];
+      if (!item?.useDefault) return current;
+      return {
+        ...current,
+        sections: {
+          ...current.sections,
+          [id]: {
+            useDefault: false,
+            text: { ...current.course.text },
+            area: { ...current.course.area },
+          },
+        },
+      };
+    });
+  }
+
+  useEffect(() => {
+    if (!focus) return;
+    const specific = focus.role
+      ? document.getElementById(`look-${focus.section}-${focus.role}`)
+      : null;
+    const block = document.getElementById(`look-${focus.section}`);
+    (specific || block)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [focus]);
 
   function setCourseText(role: TextRole, next: TextStyle) {
     setLook((current) => ({
@@ -168,6 +200,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
 
           <div className="mt-6 space-y-3">
             <Block
+              id="course"
               title="Course default"
               open={open === "course"}
               onToggle={() => setOpen(open === "course" ? "" : "course")}
@@ -175,11 +208,14 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
               {textRoles.map((role) => (
                 <TextFields
                   key={role.id}
+                  anchor={`look-course-${role.id}`}
+                  active={focus?.section === "course" && focus.role === role.id}
                   label={role.name}
                   value={look.course.text[role.id]}
                   onChange={(next) => setCourseText(role.id, next)}
                 />
               ))}
+              <div id="look-course-area">
               <AreaFields
                 value={look.course.area}
                 uploading={uploading === "course"}
@@ -190,6 +226,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
                 }}
                 onClearImage={() => setCourseArea({ ...look.course.area, image: "" })}
               />
+              </div>
             </Block>
 
             {lookSections.map((section) => {
@@ -197,6 +234,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
               return (
                 <Block
                   key={section.id}
+                  id={section.id}
                   title={section.name}
                   open={open === section.id}
                   onToggle={() => setOpen(open === section.id ? "" : section.id)}
@@ -221,6 +259,8 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
                       {textRoles.map((role) => (
                         <TextFields
                           key={role.id}
+                          anchor={`look-${section.id}-${role.id}`}
+                          active={focus?.section === section.id && focus.role === role.id}
                           label={role.name}
                           value={resolveText(look, section.id, role.id)}
                           onChange={(next) =>
@@ -231,6 +271,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
                           }
                         />
                       ))}
+                      <div id={`look-${section.id}-area`}>
                       <AreaFields
                         value={resolveArea(look, section.id)}
                         uploading={uploading === section.id}
@@ -251,6 +292,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
                           })
                         }
                       />
+                      </div>
                     </>
                   )}
                 </Block>
@@ -261,7 +303,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
 
         <section className="lg:sticky lg:top-8 lg:self-start">
           <p className="mb-3 text-sm text-slate-400">
-            {templateNames[template] || "Course"} · live preview
+            Click a part of the course to edit it.
           </p>
           <CoursePreview
             title={title}
@@ -270,6 +312,8 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
             thumbnail={thumbnail}
             sessions={sessions}
             look={look}
+            focus={focus}
+            onPick={pick}
           />
         </section>
       </div>
@@ -278,18 +322,20 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
 }
 
 function Block({
+  id,
   title,
   open,
   onToggle,
   children,
 }: {
+  id: string;
   title: string;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#111827]">
+    <div id={`look-${id}`} className="rounded-2xl border border-slate-800 bg-[#111827]">
       <button
         type="button"
         onClick={onToggle}
@@ -307,13 +353,17 @@ function TextFields({
   label,
   value,
   onChange,
+  anchor,
+  active,
 }: {
   label: string;
   value: TextStyle;
   onChange: (next: TextStyle) => void;
+  anchor?: string;
+  active?: boolean;
 }) {
   return (
-    <div>
+    <div id={anchor} className={active ? "rounded-lg ring-1 ring-orange-400" : undefined}>
       <p className="text-sm text-slate-200">{label}</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <Field label="Font">
@@ -508,6 +558,8 @@ function CoursePreview({
   thumbnail,
   sessions,
   look,
+  focus,
+  onPick,
 }: {
   title: string;
   description: string;
@@ -515,6 +567,8 @@ function CoursePreview({
   thumbnail: string;
   sessions: Session[];
   look: Appearance;
+  focus: { section: string; role?: string } | null;
+  onPick: (section: string, role?: string) => void;
 }) {
   const page = resolveArea(look, "course");
   const header = resolveArea(look, "header");
@@ -527,8 +581,8 @@ function CoursePreview({
   const note = sessions.find((session) => session.body)?.body || "";
 
   return (
-    <div className="overflow-hidden rounded-2xl" style={areaCss(page)}>
-      <div className="p-5" style={areaCss(header)}>
+    <Hot section="course" focus={focus} onPick={onPick} className="overflow-hidden rounded-2xl" style={areaCss(page)}>
+      <Hot section="header" focus={focus} onPick={onPick} className="p-5" style={areaCss(header)}>
         {(header.image || thumbnail) && (
           <img
             src={header.image || thumbnail}
@@ -536,64 +590,124 @@ function CoursePreview({
             className="mb-4 aspect-video w-full rounded-xl object-cover"
           />
         )}
-        <p style={textCss(resolveText(look, "header", "subtitle"))}>
-          {templateNames[template] || "Course"}
-        </p>
-        <h2 className="mt-1" style={textCss(resolveText(look, "header", "title"))}>
-          {title}
-        </h2>
-        {description && (
-          <p className="mt-3" style={textCss(resolveText(look, "header", "paragraph"))}>
-            {description}
+        <Hot section="header" role="subtitle" focus={focus} onPick={onPick}>
+          <p style={textCss(resolveText(look, "header", "subtitle"))}>
+            {templateNames[template] || "Course"}
           </p>
-        )}
-      </div>
+        </Hot>
+        <Hot section="header" role="title" focus={focus} onPick={onPick} className="mt-1">
+          <h2 style={textCss(resolveText(look, "header", "title"))}>{title}</h2>
+        </Hot>
+        <Hot section="header" role="paragraph" focus={focus} onPick={onPick} className="mt-3">
+          <p style={textCss(resolveText(look, "header", "paragraph"))}>
+            {description || "No description yet."}
+          </p>
+        </Hot>
+      </Hot>
 
-      <div className="m-4 flex aspect-video items-center justify-center rounded-xl" style={areaCss(video)}>
-        <p style={textCss(resolveText(look, "video", "subtitle"))}>
-          {sessions[0]?.title || "Video"}
-        </p>
-      </div>
+      <Hot section="video" focus={focus} onPick={onPick} className="m-4 flex aspect-video items-center justify-center rounded-xl" style={areaCss(video)}>
+        <Hot section="video" role="subtitle" focus={focus} onPick={onPick}>
+          <p style={textCss(resolveText(look, "video", "subtitle"))}>
+            {sessions[0]?.title || "Video"}
+          </p>
+        </Hot>
+      </Hot>
 
-      {note && (
-        <div className="mx-4 rounded-xl p-4" style={areaCss(notes)}>
+      <Hot section="notes" focus={focus} onPick={onPick} className="mx-4 rounded-xl p-4" style={areaCss(notes)}>
+        <Hot section="notes" role="tab" focus={focus} onPick={onPick}>
           <p style={textCss(resolveText(look, "notes", "tab"))}>Notes</p>
-          <p className="mt-2 whitespace-pre-wrap" style={textCss(resolveText(look, "notes", "paragraph"))}>
-            {note}
+        </Hot>
+        <Hot section="notes" role="paragraph" focus={focus} onPick={onPick} className="mt-2">
+          <p className="whitespace-pre-wrap" style={textCss(resolveText(look, "notes", "paragraph"))}>
+            {note || "Session notes appear here."}
           </p>
-        </div>
-      )}
+        </Hot>
+      </Hot>
 
-      <div className="m-4 rounded-xl p-4" style={areaCss(sessionArea)}>
-        <p style={textCss(resolveText(look, "sessions", "tab"))}>
-          {template === "modular_chapters" ? "Chapter" : "Sessions"}
-        </p>
+      <Hot section="sessions" focus={focus} onPick={onPick} className="m-4 rounded-xl p-4" style={areaCss(sessionArea)}>
+        <Hot section="sessions" role="tab" focus={focus} onPick={onPick}>
+          <p style={textCss(resolveText(look, "sessions", "tab"))}>
+            {template === "modular_chapters" ? "Chapter" : "Sessions"}
+          </p>
+        </Hot>
         <div className={template === "card_grid" ? "mt-3 grid grid-cols-2 gap-2" : "mt-3 space-y-2"}>
           {shown.map((session) => (
-            <div key={session.id} className="rounded-lg p-3" style={areaCss(sessionArea)}>
+            <Hot
+              key={session.id}
+              section="sessions"
+              role="subtitle"
+              focus={focus}
+              onPick={onPick}
+              className="rounded-lg p-3"
+              style={areaCss(sessionArea)}
+            >
               {session.thumbnail_url && (
                 <img src={session.thumbnail_url} alt="" className="mb-2 aspect-video w-full rounded object-cover" />
               )}
               <p style={textCss(resolveText(look, "sessions", "subtitle"))}>
                 {session.order_index}. {session.title}
               </p>
-            </div>
+            </Hot>
           ))}
           {!shown.length && (
-            <p style={textCss(resolveText(look, "sessions", "paragraph"))}>No sessions yet.</p>
+            <Hot section="sessions" role="paragraph" focus={focus} onPick={onPick}>
+              <p style={textCss(resolveText(look, "sessions", "paragraph"))}>No sessions yet.</p>
+            </Hot>
           )}
         </div>
-      </div>
+      </Hot>
 
       <div className="m-4 grid grid-cols-2 gap-2">
-        {["Session materials", "Extra"].map((name) => (
-          <div key={name} className="rounded-xl p-3" style={areaCss(name === "Extra" ? materials : tabs)}>
-            <p style={textCss(resolveText(look, name === "Extra" ? "materials" : "tabs", "tab"))}>
-              {name}
-            </p>
-          </div>
-        ))}
+        <Hot section="tabs" role="tab" focus={focus} onPick={onPick} className="rounded-xl p-3" style={areaCss(tabs)}>
+          <p style={textCss(resolveText(look, "tabs", "tab"))}>Session materials</p>
+        </Hot>
+        <Hot section="materials" role="tab" focus={focus} onPick={onPick} className="rounded-xl p-3" style={areaCss(materials)}>
+          <p style={textCss(resolveText(look, "materials", "tab"))}>Extra</p>
+        </Hot>
       </div>
+    </Hot>
+  );
+}
+
+function Hot({
+  section,
+  role,
+  focus,
+  onPick,
+  className,
+  style,
+  children,
+}: {
+  section: string;
+  role?: string;
+  focus: { section: string; role?: string } | null;
+  onPick: (section: string, role?: string) => void;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  const selected = focus?.section === section && (focus.role || "") === (role || "");
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={(event) => {
+        event.stopPropagation();
+        onPick(section, role);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          event.stopPropagation();
+          onPick(section, role);
+        }
+      }}
+      className={`${className || ""} cursor-pointer ${
+        selected ? "outline outline-2 outline-orange-400" : "hover:outline hover:outline-1 hover:outline-orange-400/80"
+      }`}
+      style={style}
+    >
+      {children}
     </div>
   );
 }
