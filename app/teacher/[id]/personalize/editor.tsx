@@ -113,11 +113,8 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
 
   useEffect(() => {
     if (!focus) return;
-    const specific = focus.role
-      ? document.getElementById(`look-${focus.section}-${focus.role}`)
-      : null;
     const block = document.getElementById(`look-${focus.section}`);
-    (specific || block)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    block?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [focus]);
 
   function setCourseText(role: TextRole, next: TextStyle) {
@@ -177,7 +174,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
   return (
     <main className="min-h-screen bg-[#0B1220] px-6 py-8 text-white">
       <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-2">
-        <section className="lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto lg:pr-2">
+        <section className="lg:pr-2">
           <a href={`/teacher/${courseId}`} className="text-sm text-slate-400 hover:text-white">
             Back to course
           </a>
@@ -301,7 +298,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
           </div>
         </section>
 
-        <section className="lg:sticky lg:top-8 lg:self-start">
+        <section className="lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)] lg:self-start lg:overflow-y-auto">
           <p className="mb-4 text-xl font-medium leading-snug text-orange-500">
             Click a part of the course to open its text area on the left.
           </p>
@@ -335,7 +332,7 @@ function Block({
   children: ReactNode;
 }) {
   return (
-    <div id={`look-${id}`} className="rounded-2xl border border-slate-800 bg-[#111827]">
+    <div id={`look-${id}`} className="scroll-mt-4 rounded-2xl border border-slate-800 bg-[#111827]">
       <button
         type="button"
         onClick={onToggle}
@@ -487,26 +484,38 @@ function AreaFields({
         </select>
       </Field>
       {value.bgMode !== "none" && (
-      <div className="grid grid-cols-2 gap-2">
-        <Field label={value.bgMode === "fade" ? "First color" : "Color"}>
-          <input
-            type="color"
-            value={toColor(value.bgColor)}
-            onChange={(event) => onChange({ ...value, bgColor: event.target.value })}
-            className="h-10 w-full rounded-lg border border-slate-700 bg-[#0B1220]"
-          />
-        </Field>
-        {value.bgMode === "fade" && (
-          <Field label="Second color">
+        <div className="grid grid-cols-[auto_1fr] items-end gap-3">
+          <Field label={value.bgMode === "fade" ? "First color" : "Color"}>
             <input
               type="color"
-              value={toColor(value.fadeColor)}
-              onChange={(event) => onChange({ ...value, fadeColor: event.target.value })}
-              className="h-10 w-full rounded-lg border border-slate-700 bg-[#0B1220]"
+              value={toColor(value.bgColor)}
+              onChange={(event) => onChange({ ...value, bgColor: event.target.value })}
+              className="h-10 w-14 rounded-lg border border-slate-700 bg-[#0B1220]"
             />
           </Field>
-        )}
-      </div>
+          <Field label={`Transparency ${100 - (value.bgOpacity ?? 100)}%`}>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={100 - (value.bgOpacity ?? 100)}
+              onChange={(event) =>
+                onChange({ ...value, bgOpacity: 100 - Number(event.target.value) })
+              }
+              className="w-full accent-orange-500"
+            />
+          </Field>
+          {value.bgMode === "fade" && (
+            <Field label="Second color">
+              <input
+                type="color"
+                value={toColor(value.fadeColor)}
+                onChange={(event) => onChange({ ...value, fadeColor: event.target.value })}
+                className="h-10 w-14 rounded-lg border border-slate-700 bg-[#0B1220]"
+              />
+            </Field>
+          )}
+        </div>
       )}
       {value.bgMode === "fade" && (
         <Field label="Fade from">
