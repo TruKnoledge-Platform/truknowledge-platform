@@ -35,7 +35,7 @@ export type AreaStyle = {
   borderSize: number;
   borderType: BorderType;
   borderColor: string;
-  bgMode: "solid" | "fade";
+  bgMode: "solid" | "fade" | "none";
   bgColor: string;
   fadeColor: string;
   fadeFrom: FadeFrom;
@@ -179,7 +179,7 @@ export function areaCss(area: AreaStyle): CSSProperties {
   const image = area.image ? `url("${area.image}")` : "";
   const backgroundImage = [paint, image].filter(Boolean).join(", ") || undefined;
   return {
-    backgroundColor: area.bgColor,
+    backgroundColor: area.bgMode === "none" ? "transparent" : area.bgColor,
     backgroundImage,
     backgroundSize: area.image ? "cover" : undefined,
     backgroundPosition: "center",
