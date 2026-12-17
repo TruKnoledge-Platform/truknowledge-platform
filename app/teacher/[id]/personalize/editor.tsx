@@ -403,12 +403,7 @@ function TextFields({
           </select>
         </Field>
         <Field label="Color">
-          <input
-            type="color"
-            value={toColor(value.color)}
-            onChange={(event) => onChange({ ...value, color: event.target.value })}
-            className="h-10 w-full rounded-lg border border-slate-700 bg-[#0B1220]"
-          />
+          <ColorInput value={value.color} onChange={(color) => onChange({ ...value, color })} />
         </Field>
       </div>
     </div>
@@ -460,11 +455,9 @@ function AreaFields({
           </select>
         </Field>
         <Field label="Color">
-          <input
-            type="color"
-            value={toColor(value.borderColor)}
-            onChange={(event) => onChange({ ...value, borderColor: event.target.value })}
-            className="h-10 w-full rounded-lg border border-slate-700 bg-[#0B1220]"
+          <ColorInput
+            value={value.borderColor}
+            onChange={(borderColor) => onChange({ ...value, borderColor })}
           />
         </Field>
       </div>
@@ -484,14 +477,9 @@ function AreaFields({
         </select>
       </Field>
       {value.bgMode !== "none" && (
-        <div className="grid grid-cols-[auto_1fr] items-end gap-3">
+        <div className="grid grid-cols-2 items-end gap-3">
           <Field label={value.bgMode === "fade" ? "First color" : "Color"}>
-            <input
-              type="color"
-              value={toColor(value.bgColor)}
-              onChange={(event) => onChange({ ...value, bgColor: event.target.value })}
-              className="h-10 w-14 rounded-lg border border-slate-700 bg-[#0B1220]"
-            />
+            <ColorInput value={value.bgColor} onChange={(bgColor) => onChange({ ...value, bgColor })} />
           </Field>
           <Field label={`Transparency ${100 - (value.bgOpacity ?? 100)}%`}>
             <input
@@ -507,11 +495,9 @@ function AreaFields({
           </Field>
           {value.bgMode === "fade" && (
             <Field label="Second color">
-              <input
-                type="color"
-                value={toColor(value.fadeColor)}
-                onChange={(event) => onChange({ ...value, fadeColor: event.target.value })}
-                className="h-10 w-14 rounded-lg border border-slate-700 bg-[#0B1220]"
+              <ColorInput
+                value={value.fadeColor}
+                onChange={(fadeColor) => onChange({ ...value, fadeColor })}
               />
             </Field>
           )}
@@ -722,6 +708,77 @@ function Hot({
       {children}
     </div>
   );
+}
+
+function ColorInput({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  const recent = useRecentColors();
+  const slots = Array.from({ length: 7 }, (_, index) => recent[index] || "");
+  return (
+    <div>
+      <input
+        type="color"
+        value={toColor(value)}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={(event) => rememberColor(event.target.value)}
+        className="h-10 w-full rounded-lg border border-slate-700 bg-[#0B1220]"
+      />
+      <div className="mt-1 grid grid-cols-7 gap-1">
+        {slots.map((color, index) => (
+          <button
+            key={index}
+            type="button"
+            disabled={!color}
+            aria-label={color ? `Use ${color}` : "Empty color"}
+            onClick={() => {
+              if (!color) return;
+              onChange(color);
+              rememberColor(color);
+            }}
+            className="h-5 rounded border border-slate-600 disabled:cursor-default"
+            style={{ backgroundColor: color || "#0B1220" }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const recentColorKey = "tk-recent-colors";
+let recentColors: string[] = [];
+const recentListeners = new Set<() => void>();
+
+function readRecentColors() {
+  if (typeof window === "undefined") return recentColors;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(recentColorKey) || "[]");
+    recentColors = Array.isArray(saved)
+      ? saved.filter((color) => /^#[0-9a-fA-F]{6}$/.test(color)).slice(0, 7)
+      : [];
+  } catch {
+    recentColors = [];
+  }
+  return recentColors;
+}
+
+function rememberColor(color: string) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) return;
+  const next = [color, ...readRecentColors().filter((item) => item.toLowerCase() !== color.toLowerCase())].slice(0, 7);
+  recentColors = next;
+  window.localStorage.setItem(recentColorKey, JSON.stringify(next));
+  recentListeners.forEach((listener) => listener());
+}
+
+function useRecentColors() {
+  const [colors, setColors] = useState<string[]>([]);
+  useEffect(() => {
+    setColors(readRecentColors());
+    const update = () => setColors([...recentColors]);
+    recentListeners.add(update);
+    return () => {
+      recentListeners.delete(update);
+    };
+  }, []);
+  return colors;
 }
 
 function toColor(value: string) {
