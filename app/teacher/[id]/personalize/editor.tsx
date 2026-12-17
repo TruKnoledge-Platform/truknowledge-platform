@@ -50,6 +50,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
   const [uploading, setUploading] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [help, setHelp] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -188,14 +189,23 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
               <p className="text-sm text-orange-400">Personalize</p>
               <h1 className="text-2xl font-semibold">{title}</h1>
             </div>
-            <button
-              type="button"
-              onClick={save}
-              disabled={saving}
-              className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium hover:bg-orange-600 disabled:opacity-60"
-            >
-              {saving ? "Saving..." : "Save"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setHelp(true)}
+                className="rounded-lg border border-orange-500 px-4 py-2 text-sm font-medium text-orange-400 hover:bg-orange-500/10"
+              >
+                HOW TO CUSTOMIZE
+              </button>
+              <button
+                type="button"
+                onClick={save}
+                disabled={saving}
+                className="rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium hover:bg-orange-600 disabled:opacity-60"
+              >
+                {saving ? "Saving..." : "Save"}
+              </button>
+            </div>
           </div>
           {message && <p className="mt-3 text-sm text-orange-400">{message}</p>}
           {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
@@ -328,7 +338,50 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
           />
         </section>
       </div>
+      {help && <HowTo onClose={() => setHelp(false)} />}
     </main>
+  );
+}
+
+function HowTo({ onClose }: { onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700 bg-[#111827] p-6"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <h2 className="text-xl font-semibold">How to customize</h2>
+          <button type="button" onClick={onClose} className="text-sm text-slate-400 hover:text-white">
+            Close
+          </button>
+        </div>
+        <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-300">
+          <li>Click a part of the course on the right. Its controls open on the left.</li>
+          <li>
+            <span className="text-white">Behind Video, Notes, and Sessions</span> is the page color
+            those boxes sit on. Set Fill, then the color and Transparency.
+          </li>
+          <li>
+            <span className="text-white">Course default</span> sets the text used everywhere until
+            you change one section.
+          </li>
+          <li>
+            Click Video, Notes, Sessions, Materials, Tabs, or the title. Use the course default
+            turns off, so that section can have its own look.
+          </li>
+          <li>
+            In a section, set font, size, type, and text color. Scroll down for the border and the
+            background. Fill can be one color, a fade, or no color.
+          </li>
+          <li>Each color picker keeps your last 7 colors. Click a square to use it again.</li>
+          <li>Click Save. The Web App uses this look.</li>
+        </ol>
+      </div>
+    </div>
   );
 }
 
