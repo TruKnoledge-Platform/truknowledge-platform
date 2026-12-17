@@ -302,7 +302,7 @@ export default function PersonalizeEditor({ courseId }: { courseId: string }) {
         </section>
 
         <section className="lg:sticky lg:top-8 lg:self-start">
-          <p className="mb-4 text-xl font-medium leading-snug text-white">
+          <p className="mb-4 text-xl font-medium leading-snug text-orange-500">
             Click a part of the course to open its text area on the left.
           </p>
           <CoursePreview
